@@ -11,54 +11,47 @@ import HospitalProfile from "../screens/Hospitals/HospitalProfile";
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-
-// ✅ STACK FOR PENDING (IMPORTANT FIX)
 function PendingStack() {
   return (
     <Stack.Navigator>
-
-      {/* Pending list */}
       <Stack.Screen
         name="HospitalHome"
         component={HospitalHome}
         options={{ title: "Pending Requests" }}
       />
 
-      {/* Create Request screen */}
       <Stack.Screen
         name="CreateRequest"
         component={CreateRequest}
         options={{ title: "Create Request" }}
       />
-
     </Stack.Navigator>
   );
 }
 
+export default function HospitalTabs({ route }) {
+  const user = route.params?.user || {};
 
-// ✅ MAIN TABS
-export default function HospitalTabs() {
   return (
     <Tab.Navigator screenOptions={{ headerShown: false }}>
-
-      {/* PENDING */}
       <Tab.Screen
         name="Pending"
         component={PendingStack}
       />
 
-      {/* ACCEPTED */}
       <Tab.Screen
         name="Accepted"
         component={AcceptedRequests}
       />
 
-      {/* PROFILE */}
-      <Tab.Screen
-        name="Profile"
-        component={HospitalProfile}
-      />
-
+      <Tab.Screen name="Profile">
+        {(props) => (
+          <HospitalProfile
+            {...props}
+            user={user}
+          />
+        )}
+      </Tab.Screen>
     </Tab.Navigator>
   );
 }

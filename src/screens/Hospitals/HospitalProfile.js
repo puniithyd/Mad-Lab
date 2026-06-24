@@ -2,90 +2,74 @@ import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
- TouchableOpacity,
+  TouchableOpacity,
   Image,
-  ScrollView
+  ScrollView,
 } from "react-native";
 
-import * as ImagePicker from "expo-image-picker";
-
+import { Query } from "appwrite";
 import { colors } from "../../theme/color";
+import { hospitalProfile } from "../../data/hospital";
 
 import {
-  hospitalProfile,
-  setHospitalImage,
-  loadHospitalProfile
-} from "../../data/hospital";
-import { uploadImage } from "../../api/storage";
+  account,
+  databases,
+  DATABASE_ID,
+  HOSPITAL_COLLECTION_ID,
+} from "../../config/appwrite";
 
 export default function HospitalProfile({ navigation }) {
-
-  const [refresh, setRefresh] = useState(false);
+  const [hospital, setHospital] = useState({
+    hospitalName: "Loading...",
+    email: "",
+    kpmeId: "",
+  });
 
   useEffect(() => {
-    loadHospitalProfile();
+    fetchHospitalProfile();
   }, []);
 
-  // ✅ PICK IMAGE
-  const pickImage = async () => {
+  const fetchHospitalProfile = async () => {
+    try {
+      const currentUser = await account.get();
 
-    const permission =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const hospitalData = await databases.listDocuments(
+        DATABASE_ID,
+        HOSPITAL_COLLECTION_ID,
+        [Query.equal("userId", currentUser.$id)]
+      );
 
-    if (!permission.granted) {
-      alert("Permission required");
-      return;
-    }
+      if (hospitalData.documents.length > 0) {
+        const data = hospitalData.documents[0];
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7
-    });
+        setHospital({
+          hospitalName: data.hospitalName,
+          email: data.email,
+          kpmeId: data.kpmeId,
+        });
 
-    if (!result.canceled) {
-
-      const uploadedUrl = await uploadImage(result.assets[0].uri);
-
-      if (!uploadedUrl) {
-        alert("Upload failed");
-        return;
+        hospitalProfile.name = data.hospitalName;
+        hospitalProfile.email = data.email;
+        hospitalProfile.kpmeId = data.kpmeId;
       }
-
-      await setHospitalImage(uploadedUrl);
-
-      // REFRESH UI
-      setRefresh(!refresh);
+    } catch (error) {
+      alert(error.message);
     }
   };
 
-  // ✅ LOGOUT FUNCTION
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await account.deleteSession("current");
+    } catch (e) {}
 
-    // CLEAR PROFILE DATA
-    hospitalProfile.name = "";
-    hospitalProfile.phone = "";
-    hospitalProfile.image = "";
-    hospitalProfile.regId = "";
-    hospitalProfile.address = "";
-
-    // GO TO LOGIN SCREEN
     navigation.reset({
       index: 0,
-      routes: [{ name: "Landing" }]
+      routes: [{ name: "Landing" }],
     });
   };
 
   return (
-    <ScrollView
-      style={{
-        flex: 1,
-        backgroundColor: "#f5f5f5"
-      }}
-    >
-
-      {/* HEADER */}
+    <ScrollView style={{ flex: 1, backgroundColor: "#f5f5f5" }}>
       <View
         style={{
           backgroundColor: colors.primary,
@@ -93,128 +77,78 @@ export default function HospitalProfile({ navigation }) {
           paddingBottom: 30,
           alignItems: "center",
           borderBottomLeftRadius: 30,
-          borderBottomRightRadius: 30
+          borderBottomRightRadius: 30,
         }}
       >
-
-        {/* PROFILE IMAGE */}
-        <TouchableOpacity onPress={pickImage}>
-
-          <Image
-            source={
-              hospitalProfile.image
-                ? { uri: hospitalProfile.image }
-                : require("../../assets/images/hospital.png")
-            }
-            style={{
-              width: 130,
-              height: 130,
-              borderRadius: 65,
-              borderWidth: 4,
-              borderColor: "#fff"
-            }}
-          />
-
-        </TouchableOpacity>
+        <Image
+          source={require("../../assets/images/hospital.png")}
+          style={{
+            width: 130,
+            height: 130,
+            borderRadius: 65,
+            borderWidth: 4,
+            borderColor: "#fff",
+          }}
+        />
 
         <Text
           style={{
             color: "#fff",
             fontSize: 24,
             fontWeight: "bold",
-            marginTop: 15
+            marginTop: 15,
           }}
         >
-          {hospitalProfile.name || "City Hospital"}
+          {hospital.hospitalName}
         </Text>
 
-        <Text
-          style={{
-            color: "#fff",
-            marginTop: 5,
-            fontSize: 16
-          }}
-        >
+        <Text style={{ color: "#fff", marginTop: 5, fontSize: 16 }}>
           Hospital Account
         </Text>
-
       </View>
 
-      {/* DETAILS CARD */}
       <View
         style={{
           backgroundColor: "#fff",
           margin: 20,
           borderRadius: 20,
           padding: 20,
-          elevation: 4
+          elevation: 4,
         }}
       >
-
         <Text
           style={{
             fontSize: 20,
             fontWeight: "bold",
             color: colors.primary,
-            marginBottom: 20
+            marginBottom: 20,
           }}
         >
           Hospital Details
         </Text>
 
-        {/* PHONE */}
         <View style={{ marginBottom: 15 }}>
-          <Text style={{ color: "gray" }}>
-            Phone Number
-          </Text>
-
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: "600",
-              marginTop: 5
-            }}
-          >
-            {hospitalProfile.phone || "9876543210"}
+          <Text style={{ color: "gray" }}>Hospital Name</Text>
+          <Text style={{ fontSize: 18, fontWeight: "600", marginTop: 5 }}>
+            {hospital.hospitalName}
           </Text>
         </View>
 
-        {/* REG ID */}
         <View style={{ marginBottom: 15 }}>
-          <Text style={{ color: "gray" }}>
-            Registration ID
-          </Text>
-
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: "600",
-              marginTop: 5
-            }}
-          >
-            {hospitalProfile.regId || "HOSP-2026"}
+          <Text style={{ color: "gray" }}>Email</Text>
+          <Text style={{ fontSize: 16, marginTop: 5 }}>
+            {hospital.email || "Not available"}
           </Text>
         </View>
 
-        {/* ADDRESS */}
         <View style={{ marginBottom: 15 }}>
-          <Text style={{ color: "gray" }}>
-            Address
-          </Text>
-
-          <Text
-            style={{
-              fontSize: 16,
-              marginTop: 5
-            }}
-          >
-            {hospitalProfile.address || "Mysuru, Karnataka"}
+          <Text style={{ color: "gray" }}>KPME Registration ID</Text>
+          <Text style={{ fontSize: 18, fontWeight: "600", marginTop: 5 }}>
+            {hospital.kpmeId || "Not available"}
           </Text>
         </View>
-
       </View>
 
-      {/* LOGOUT BUTTON */}
       <TouchableOpacity
         onPress={handleLogout}
         style={{
@@ -223,20 +157,13 @@ export default function HospitalProfile({ navigation }) {
           backgroundColor: "#D32F2F",
           padding: 16,
           borderRadius: 14,
-          alignItems: "center"
+          alignItems: "center",
         }}
       >
-        <Text
-          style={{
-            color: "#fff",
-            fontWeight: "bold",
-            fontSize: 16
-          }}
-        >
+        <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 16 }}>
           Logout
         </Text>
       </TouchableOpacity>
-
     </ScrollView>
   );
 }

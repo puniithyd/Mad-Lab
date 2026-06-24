@@ -1,114 +1,154 @@
 import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, ScrollView } from "react-native";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Query } from "appwrite";
 import { colors } from "../theme/color";
 import { donorProfile } from "../data/donor";
-import { hospitalProfile } from "../data/hospital";
-
-const bloodGroups = ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"];
+import {
+  account,
+  databases,
+  DATABASE_ID,
+  DONORS_COLLECTION_ID,
+  HOSPITAL_COLLECTION_ID,
+} from "../config/appwrite";
 
 export default function LoginScreen({ navigation, route }) {
   const role = route.params?.role || "donor";
   const isDonor = role === "donor";
 
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [blood, setBlood] = useState("O+");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
-  const handleLogin = () => {
-    if (!name.trim() || !phone.trim()) {
-      alert("Please enter name and phone number");
+  const handleLogin = async () => {
+    if (!email.trim() || !password.trim()) {
+      alert("Please enter email and password");
       return;
     }
 
-    if (isDonor) {
-      donorProfile.name = name.trim();
-      donorProfile.phone = phone.trim();
-      donorProfile.blood = blood;
-      navigation.replace("DonorTabs", { user: { ...donorProfile } });
-      return;
-    }
+    try {
+      try {
+        await account.deleteSession("current");
+      } catch (e) {}
 
-    hospitalProfile.name = name.trim();
-    hospitalProfile.phone = phone.trim();
-    navigation.replace("HospitalTabs", { user: { ...hospitalProfile } });
+      await account.createEmailPasswordSession(
+        email.trim().toLowerCase(),
+        password
+      );
+
+      const currentUser = await account.get();
+
+      if (isDonor) {
+        const donorData = await databases.listDocuments(
+          DATABASE_ID,
+          DONORS_COLLECTION_ID,
+          [Query.equal("userId", currentUser.$id)]
+        );
+
+        if (donorData.documents.length === 0) {
+          alert("Donor profile not found");
+          return;
+        }
+
+        const donor = donorData.documents[0];
+
+        donorProfile.name = donor.name;
+donorProfile.email = donor.email;
+donorProfile.phone = donor.phone;
+donorProfile.blood = donor.bloodgroup;
+donorProfile.userId = currentUser.$id;
+        navigation.replace("DonorTabs", {
+          user: {
+            name: donor.name,
+            email: donor.email,
+            phone: donor.phone,
+            blood: donor.bloodgroup,
+          },
+        });
+      } else {
+        navigation.replace("HospitalTabs");
+      }
+    } catch (error) {
+      console.log("LOGIN ERROR:", error);
+      alert(error.message);
+    }
   };
 
   return (
-    <ScrollView contentContainerStyle={{
-      flexGrow: 1,
-      justifyContent: "center",
-      backgroundColor: colors.white,
-      padding: 20
-    }}>
+    <ScrollView
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: "center",
+        backgroundColor: colors.white,
+        padding: 20,
+      }}
+    >
       <Text style={{ fontSize: 28, fontWeight: "bold", color: colors.primary }}>
         {isDonor ? "Donor Login" : "Hospital Login"}
       </Text>
 
-      <Text style={{ color: "gray", marginTop: 8 }}>
+      <Text style={{ color: "gray", marginTop: 8, marginBottom: 20 }}>
         Enter your details to continue
       </Text>
 
       <TextInput
-        placeholder={isDonor ? "Donor Name" : "Hospital Name"}
-        value={name}
-        onChangeText={setName}
+        placeholder="Email"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoCapitalize="none"
         style={input}
       />
 
-      <TextInput
-        placeholder="Phone Number"
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-        style={input}
-      />
+      <View style={passwordContainer}>
+        <TextInput
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!showPassword}
+          style={passwordInput}
+        />
 
-      {isDonor && (
-        <>
-          <Text style={{ marginTop: 20, fontWeight: "bold" }}>
-            Blood Group
-          </Text>
-
-          <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10 }}>
-            {bloodGroups.map((item) => (
-              <TouchableOpacity
-                key={item}
-                onPress={() => setBlood(item)}
-                style={{
-                  paddingVertical: 10,
-                  paddingHorizontal: 14,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor: colors.primary,
-                  marginRight: 8,
-                  marginBottom: 8,
-                  backgroundColor: blood === item ? colors.primary : "#fff"
-                }}
-              >
-                <Text style={{
-                  color: blood === item ? "#fff" : colors.primary,
-                  fontWeight: "bold"
-                }}>
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </>
-      )}
+        <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+          <Ionicons
+            name={showPassword ? "eye-off" : "eye"}
+            size={22}
+            color="gray"
+          />
+        </TouchableOpacity>
+      </View>
 
       <TouchableOpacity
         onPress={handleLogin}
         style={{
-          marginTop: 30,
+          marginTop: 25,
           backgroundColor: colors.primary,
           padding: 15,
           borderRadius: 12,
-          alignItems: "center"
+          alignItems: "center",
         }}
       >
-        <Text style={{ color: colors.white, fontSize: 16, fontWeight: "bold" }}>
+        <Text style={{ color: "#fff", fontSize: 16, fontWeight: "bold" }}>
           Login
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => navigation.navigate("Signup", { role: isDonor ? "donor" : "hospital" })}>
+        <Text
+          style={{
+            textAlign: "center",
+            marginTop: 15,
+            color: colors.primary,
+            fontWeight: "bold",
+          }}
+        >
+          Don't have an account? Sign Up
         </Text>
       </TouchableOpacity>
     </ScrollView>
@@ -121,5 +161,20 @@ const input = {
   borderWidth: 1,
   borderColor: "#ddd",
   padding: 12,
-  borderRadius: 10
+  borderRadius: 10,
+};
+
+const passwordContainer = {
+  marginTop: 15,
+  borderWidth: 1,
+  borderColor: "#ddd",
+  borderRadius: 10,
+  flexDirection: "row",
+  alignItems: "center",
+  paddingHorizontal: 12,
+};
+
+const passwordInput = {
+  flex: 1,
+  paddingVertical: 12,
 };

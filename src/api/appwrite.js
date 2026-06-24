@@ -8,3 +8,4 @@ client
 
 export const databases = new Databases(client);
 export const storage = new Storage(client); // ✅ REQUIRED
+export const HOSPITAL_COLLECTION_ID = "hospital";

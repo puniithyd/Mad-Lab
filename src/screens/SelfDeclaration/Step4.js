@@ -20,11 +20,14 @@ export default function Step4({ navigation, route }) {
     "B-": ["B-", "B+", "AB-", "AB+"],
     "B+": ["B+", "AB+"],
     "AB-": ["AB-", "AB+"],
-    "AB+": ["AB+"]
+    "AB+": ["AB+"],
   };
 
-  const normalize = (value) => value?.toString().trim().toUpperCase();
-  const isCompatible = (donor, required) => compatibility[donor]?.includes(required);
+  const normalize = (value) =>
+    value?.toString().trim().toUpperCase();
+
+  const isCompatible = (donor, required) =>
+    compatibility[donor]?.includes(required);
 
   const YesNo = (label, value, setValue) => (
     <View style={{ marginTop: 20 }}>
@@ -70,7 +73,7 @@ export default function Step4({ navigation, route }) {
     if (!isCompatible(donorBlood, reqBlood)) {
       navigation.navigate("EligibilityResult", {
         isEligible: false,
-        reason: `Not compatible (${donorBlood} to ${reqBlood})`
+        reason: `Not compatible (${donorBlood} to ${reqBlood})`,
       });
       return;
     }
@@ -91,38 +94,43 @@ export default function Step4({ navigation, route }) {
     if (failedHealthCheck) {
       navigation.navigate("EligibilityResult", {
         isEligible: false,
-        reason: "Failed health criteria"
+        reason: "Failed health criteria",
       });
       return;
     }
 
     try {
       await acceptRequest(requestId, {
-        donorName: formData.name,
-        donorBlood,
-        donorPhone: formData.phone,
-        donorImage: user?.image || ""
-      });
-
+  donorName: formData.name,
+  donorBlood: donorBlood,
+  donorPhone: formData.phone,
+  acceptedByDonorId: user?.userId || "",
+});
       addDonation({
         hospital: requestData.hospital,
         patientName: requestData.patientName,
-        bloodGroup: requestData.bloodGroup
+        bloodGroup: requestData.bloodGroup,
       });
 
       navigation.navigate("EligibilityResult", {
         isEligible: true,
-        reason: "Eligible! Hospital notified."
+        reason: "Eligible! Hospital notified.",
       });
     } catch (err) {
-      console.log(err);
-      alert("Submit failed");
+      console.log("STEP4 SUBMIT ERROR:", err);
+      alert(err.message || "Submit failed");
     }
   };
 
   return (
     <View style={{ flex: 1, padding: 20 }}>
-      <Text style={{ fontSize: 22, fontWeight: "bold", color: colors.primary }}>
+      <Text
+        style={{
+          fontSize: 22,
+          fontWeight: "bold",
+          color: colors.primary,
+        }}
+      >
         Step 4: Final Check
       </Text>
 
@@ -146,20 +154,25 @@ const btnYN = {
   backgroundColor: "#eee",
   borderRadius: 10,
   marginRight: 10,
-  alignItems: "center"
+  alignItems: "center",
 };
 
 const active = {
-  backgroundColor: "#D32F2F"
+  backgroundColor: "#D32F2F",
 };
 
-const txt = { color: "#000" };
-const txtActive = { color: "#fff" };
+const txt = {
+  color: "#000",
+};
+
+const txtActive = {
+  color: "#fff",
+};
 
 const submitBtn = {
   marginTop: 40,
   backgroundColor: "#D32F2F",
   padding: 15,
   borderRadius: 10,
-  alignItems: "center"
+  alignItems: "center",
 };

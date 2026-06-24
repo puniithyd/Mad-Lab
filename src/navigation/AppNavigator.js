@@ -5,7 +5,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import LandingScreen from "../screens/LandingScreen";
 import RoleSelectScreen from "../screens/RoleSelectScreen";
 import LoginScreen from "../screens/LoginScreen";
-
+import SignupScreen from "../screens/SignupScreen";
 import DonorTabs from "./DonorTabs";
 import HospitalTabs from "./HospitalTabs";
 
@@ -31,6 +31,10 @@ export default function AppNavigator() {
         <Stack.Screen
           name="Landing"
           component={LandingScreen}
+        />
+        <Stack.Screen
+          name="Signup"
+          component={SignupScreen}
         />
 
         {/* ROLE SELECTION */}
