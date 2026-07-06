@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity } from "react-native";
+import { ScrollView, View, Text, TouchableOpacity } from "react-native";
 import { useState } from "react";
 import { colors } from "../../theme/color";
 import { acceptRequest } from "../../api/requests";
@@ -7,10 +7,11 @@ import { addDonation } from "../../data/donations";
 export default function Step4({ navigation, route }) {
   const { formData, requestId, requestData, user } = route.params;
 
-  const [smoking, setSmoking] = useState(null);
-  const [alcohol, setAlcohol] = useState(null);
-  const [partners, setPartners] = useState(null);
-  const [recentSurgery, setRecentSurgery] = useState(null);
+  const [answers, setAnswers] = useState({
+    doctorAdvisedNo: null,
+    seriousIllness: null,
+    confirmInfo: null,
+  });
 
   const compatibility = {
     "O-": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"],
@@ -23,42 +24,45 @@ export default function Step4({ navigation, route }) {
     "AB+": ["AB+"],
   };
 
-  const normalize = (value) =>
-    value?.toString().trim().toUpperCase();
+  const normalize = (value) => value?.toString().trim().toUpperCase();
 
   const isCompatible = (donor, required) =>
     compatibility[donor]?.includes(required);
 
-  const YesNo = (label, value, setValue) => (
-    <View style={{ marginTop: 20 }}>
-      <Text>{label}</Text>
+  const selectAnswer = (key, value) => {
+    setAnswers((prev) => ({ ...prev, [key]: value }));
+  };
 
-      <View style={{ flexDirection: "row", marginTop: 10 }}>
-        <TouchableOpacity
-          onPress={() => setValue(true)}
-          style={[btnYN, value === true && active]}
-        >
-          <Text style={value === true ? txtActive : txt}>Yes</Text>
-        </TouchableOpacity>
+  const checkFailure = () => {
+    const rules = [
+      { value: formData?.step1?.ageEligible, bad: "no", reason: "Age must be between 18 and 65 years." },
+      { value: formData?.step1?.weightEligible, bad: "no", reason: "Weight must be at least 50 kg." },
+      { value: formData?.step1?.eatenMeal, bad: "no", reason: "Donor should eat properly before donation." },
+      { value: formData?.step1?.sleptWell, bad: "no", reason: "Donor should have proper sleep before donation." },
 
-        <TouchableOpacity
-          onPress={() => setValue(false)}
-          style={[btnYN, value === false && active]}
-        >
-          <Text style={value === false ? txtActive : txt}>No</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
+      { value: formData?.step2?.feelingHealthy, bad: "no", reason: "Donor is not feeling healthy today." },
+      { value: formData?.step2?.feverColdCough, bad: "yes", reason: "Donor has fever, cold, cough, or infection." },
+      { value: formData?.step2?.takingMedicine, bad: "yes", reason: "Donor is taking antibiotics or strong medication." },
+      { value: formData?.step2?.alcoholConsumed, bad: "yes", reason: "Donor consumed alcohol in the last 24 hours." },
+
+      { value: formData?.step3?.recentDonation, bad: "yes", reason: "Donor donated blood in the last 3 months." },
+      { value: formData?.step3?.recentSurgery, bad: "yes", reason: "Donor had surgery recently." },
+      { value: formData?.step3?.recentTattoo, bad: "yes", reason: "Donor had tattoo or piercing recently." },
+      { value: formData?.step3?.seriousDisease, bad: "yes", reason: "Donor has serious disease or illness." },
+
+      { value: answers.doctorAdvisedNo, bad: "yes", reason: "Doctor has advised donor not to donate blood." },
+      { value: answers.seriousIllness, bad: "yes", reason: "Donor is suffering from serious illness." },
+      { value: answers.confirmInfo, bad: "no", reason: "Donor did not confirm the information." },
+    ];
+
+    return rules.find((rule) => rule.value === rule.bad);
+  };
 
   const handleSubmit = async () => {
-    if (
-      smoking === null ||
-      alcohol === null ||
-      partners === null ||
-      recentSurgery === null
-    ) {
-      alert("Answer all questions");
+    const unanswered = Object.values(answers).some((value) => value === null);
+
+    if (unanswered) {
+      alert("Please answer all questions");
       return;
     }
 
@@ -78,34 +82,24 @@ export default function Step4({ navigation, route }) {
       return;
     }
 
-    const failedHealthCheck =
-      formData.feelingWell === false ||
-      formData.ateFood === false ||
-      formData.sleptWell === false ||
-      formData.antibiotics ||
-      formData.disease ||
-      formData.surgery ||
-      formData.donation ||
-      smoking ||
-      alcohol ||
-      partners ||
-      recentSurgery;
+    const failure = checkFailure();
 
-    if (failedHealthCheck) {
+    if (failure) {
       navigation.navigate("EligibilityResult", {
         isEligible: false,
-        reason: "Failed health criteria",
+        reason: failure.reason,
       });
       return;
     }
 
     try {
       await acceptRequest(requestId, {
-  donorName: formData.name,
-  donorBlood: donorBlood,
-  donorPhone: formData.phone,
-  acceptedByDonorId: user?.userId || "",
-});
+        donorName: formData.name,
+        donorBlood: donorBlood,
+        donorPhone: formData.phone,
+        acceptedByDonorId: user?.userId || user?.$id || "",
+      });
+
       addDonation({
         hospital: requestData.hospital,
         patientName: requestData.patientName,
@@ -115,6 +109,7 @@ export default function Step4({ navigation, route }) {
       navigation.navigate("EligibilityResult", {
         isEligible: true,
         reason: "Eligible! Hospital notified.",
+        acceptedRequestId: requestId,
       });
     } catch (err) {
       console.log("STEP4 SUBMIT ERROR:", err);
@@ -122,51 +117,109 @@ export default function Step4({ navigation, route }) {
     }
   };
 
+  const Question = ({ title, answerKey, safeAnswer }) => {
+    const yesSelected = answers[answerKey] === "yes";
+    const noSelected = answers[answerKey] === "no";
+
+    const yesColor = safeAnswer === "yes" ? "#2e7d32" : "#d32f2f";
+    const noColor = safeAnswer === "no" ? "#2e7d32" : "#d32f2f";
+
+    return (
+      <View style={questionCard}>
+        <Text style={questionText}>{title}</Text>
+
+        <View style={optionRow}>
+          <TouchableOpacity
+            onPress={() => selectAnswer(answerKey, "yes")}
+            style={[
+              optionBtn,
+              yesSelected && { backgroundColor: yesColor },
+            ]}
+          >
+            <Text style={[optionText, yesSelected && { color: "#fff" }]}>
+              Yes
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => selectAnswer(answerKey, "no")}
+            style={[
+              optionBtn,
+              noSelected && { backgroundColor: noColor },
+            ]}
+          >
+            <Text style={[optionText, noSelected && { color: "#fff" }]}>
+              No
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  };
+
   return (
-    <View style={{ flex: 1, padding: 20 }}>
-      <Text
-        style={{
-          fontSize: 22,
-          fontWeight: "bold",
-          color: colors.primary,
-        }}
-      >
-        Step 4: Final Check
-      </Text>
-
-      {YesNo("Do you smoke?", smoking, setSmoking)}
-      {YesNo("Do you drink alcohol?", alcohol, setAlcohol)}
-      {YesNo("Multiple partners?", partners, setPartners)}
-      {YesNo("Recent surgery?", recentSurgery, setRecentSurgery)}
-
-      <TouchableOpacity style={submitBtn} onPress={handleSubmit}>
-        <Text style={{ color: "#fff", fontWeight: "bold" }}>
-          Submit
+    <ScrollView style={{ flex: 1, backgroundColor: "#fff" }}>
+      <View style={{ padding: 20 }}>
+        <Text style={{ fontSize: 22, fontWeight: "bold", color: colors.primary }}>
+          Step 4: Final Declaration
         </Text>
-      </TouchableOpacity>
-    </View>
+
+        <Question
+          title="Have you ever been advised by a doctor not to donate blood?"
+          answerKey="doctorAdvisedNo"
+          safeAnswer="no"
+        />
+
+        <Question
+          title="Are you currently suffering from any serious illness?"
+          answerKey="seriousIllness"
+          safeAnswer="no"
+        />
+
+        <Question
+          title="Do you confirm that all information provided is correct?"
+          answerKey="confirmInfo"
+          safeAnswer="yes"
+        />
+
+        <TouchableOpacity style={submitBtn} onPress={handleSubmit}>
+          <Text style={{ color: "#fff", fontWeight: "bold" }}>Submit</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
   );
 }
 
-const btnYN = {
+const questionCard = {
+  marginTop: 18,
+  backgroundColor: "#f8f8f8",
+  padding: 15,
+  borderRadius: 12,
+};
+
+const questionText = {
+  fontSize: 16,
+  fontWeight: "bold",
+  color: "#222",
+};
+
+const optionRow = {
+  flexDirection: "row",
+  marginTop: 12,
+};
+
+const optionBtn = {
   flex: 1,
-  padding: 12,
-  backgroundColor: "#eee",
+  padding: 13,
   borderRadius: 10,
-  marginRight: 10,
+  backgroundColor: "#eee",
   alignItems: "center",
+  marginRight: 8,
 };
 
-const active = {
-  backgroundColor: "#D32F2F",
-};
-
-const txt = {
-  color: "#000",
-};
-
-const txtActive = {
-  color: "#fff",
+const optionText = {
+  fontWeight: "bold",
+  color: "#333",
 };
 
 const submitBtn = {
@@ -175,4 +228,5 @@ const submitBtn = {
   padding: 15,
   borderRadius: 10,
   alignItems: "center",
+  marginBottom: 30,
 };

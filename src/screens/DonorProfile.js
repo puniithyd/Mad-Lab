@@ -106,7 +106,7 @@ export default function DonorProfile({ navigation }) {
             source={
               donorProfile.image
                 ? { uri: donorProfile.image }
-                : require("../assets/images/icon.png")
+                : require("../assets/images/icon.jpg")
             }
             style={{
               width: 130,

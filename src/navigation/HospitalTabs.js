@@ -1,6 +1,7 @@
 import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { MaterialIcons } from "@expo/vector-icons";
 
 // SCREENS
 import HospitalHome from "../screens/Hospitals/HospitalHome";
@@ -33,7 +34,45 @@ export default function HospitalTabs({ route }) {
   const user = route.params?.user || {};
 
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false }}>
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+
+        tabBarActiveTintColor: "#D32F2F",
+        tabBarInactiveTintColor: "#777",
+
+        tabBarStyle: {
+          height: 65,
+          paddingBottom: 8,
+          paddingTop: 5,
+        },
+
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: "bold",
+        },
+
+        tabBarIcon: ({ color, size }) => {
+          let iconName;
+
+          if (route.name === "Pending") {
+            iconName = "pending-actions";
+          } else if (route.name === "Accepted") {
+            iconName = "check-circle";
+          } else if (route.name === "Profile") {
+            iconName = "person";
+          }
+
+          return (
+            <MaterialIcons
+              name={iconName}
+              size={24}
+              color={color}
+            />
+          );
+        },
+      })}
+    >
       <Tab.Screen
         name="Pending"
         component={PendingStack}

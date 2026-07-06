@@ -93,9 +93,9 @@ export default function HospitalHome({ navigation }) {
           >
             <Image
               source={
-                hospitalLogos[item.hospital] ||
-                require("../../assets/images/hospital.png")
-              }
+  hospitalLogos[item.hfrId?.trim()] ||
+  require("../../assets/images/hospital.jpg")
+}
               resizeMode="contain"
               style={{
                 width: 50,

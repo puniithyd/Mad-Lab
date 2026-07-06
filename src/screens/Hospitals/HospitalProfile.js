@@ -10,6 +10,7 @@ import {
 import { Query } from "appwrite";
 import { colors } from "../../theme/color";
 import { hospitalProfile } from "../../data/hospital";
+import { hospitalLogos } from "../../data/hospitalLogos";
 
 import {
   account,
@@ -22,7 +23,7 @@ export default function HospitalProfile({ navigation }) {
   const [hospital, setHospital] = useState({
     hospitalName: "Loading...",
     email: "",
-    kpmeId: "",
+    hfrId: "",
   });
 
   useEffect(() => {
@@ -43,14 +44,16 @@ export default function HospitalProfile({ navigation }) {
         const data = hospitalData.documents[0];
 
         setHospital({
-          hospitalName: data.hospitalName,
-          email: data.email,
-          kpmeId: data.kpmeId,
-        });
+  hospitalName: data.hospitalName,
+  email: data.email,
+  hfrId: data.hfrId,
+});
+
+console.log("HFR ID FROM APPWRITE:", data.hfrId);
 
         hospitalProfile.name = data.hospitalName;
         hospitalProfile.email = data.email;
-        hospitalProfile.kpmeId = data.kpmeId;
+        hospitalProfile.hfrId = data.hfrId;
       }
     } catch (error) {
       alert(error.message);
@@ -81,13 +84,18 @@ export default function HospitalProfile({ navigation }) {
         }}
       >
         <Image
-          source={require("../../assets/images/hospital.png")}
+          source={
+            hospitalLogos[hospital.hfrId?.trim()] ||
+            require("../../assets/images/hospital.jpg")
+          }
+          resizeMode="contain"
           style={{
             width: 130,
             height: 130,
             borderRadius: 65,
             borderWidth: 4,
             borderColor: "#fff",
+            backgroundColor: "#fff",
           }}
         />
 
@@ -142,9 +150,9 @@ export default function HospitalProfile({ navigation }) {
         </View>
 
         <View style={{ marginBottom: 15 }}>
-          <Text style={{ color: "gray" }}>KPME Registration ID</Text>
+          <Text style={{ color: "gray" }}>HFR Registration ID</Text>
           <Text style={{ fontSize: 18, fontWeight: "600", marginTop: 5 }}>
-            {hospital.kpmeId || "Not available"}
+            {hospital.hfrId || "Not available"}
           </Text>
         </View>
       </View>

@@ -4,7 +4,7 @@
     "slug": "blood-donor-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./src/assets/images/icon.png",
+    "icon": "./src/assets/images/icon.jpg",
     "userInterfaceStyle": "light",
     "splash": {
       "image": "./src/assets/images/splash-icon.png",

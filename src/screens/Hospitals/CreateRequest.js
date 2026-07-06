@@ -15,12 +15,11 @@ export default function CreateRequest({ navigation }) {
   const [patientName, setPatientName] = useState("");
   const [bloodGroup, setBloodGroup] = useState("");
   const [location, setLocation] = useState("");
-  const [contact, setContact] = useState("");
 
   const bloodGroups = ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"];
 
   const handleCreate = async () => {
-    if (!patientName.trim() || !bloodGroup || !location.trim() || !contact.trim()) {
+    if (!patientName.trim() || !bloodGroup || !location.trim()) {
       alert("Please fill all fields");
       return;
     }
@@ -28,16 +27,11 @@ export default function CreateRequest({ navigation }) {
     try {
       const currentUser = await account.get();
 
-      console.log("CURRENT USER ID:", currentUser.$id);
-      console.log("CURRENT USER EMAIL:", currentUser.email);
-
       const hospitalData = await databases.listDocuments(
         DATABASE_ID,
         HOSPITAL_COLLECTION_ID,
         [Query.equal("userId", currentUser.$id)]
       );
-
-      console.log("FOUND HOSPITAL DATA:", hospitalData.documents);
 
       if (hospitalData.documents.length === 0) {
         alert("Hospital profile not found");
@@ -46,21 +40,16 @@ export default function CreateRequest({ navigation }) {
 
       const hospital = hospitalData.documents[0];
 
-      alert("Creating request for: " + hospital.hospitalName);
-
       const requestData = {
-        hospital: hospital.hospitalName,
-        hospitalImage: "",
-        hospitalUserId: currentUser.$id,
-        patientName: patientName.trim(),
-        bloodGroup: bloodGroup,
-        location: location.trim(),
-        contact: contact.trim(),
-        status: "pending",
-      };
-
-      console.log("SENDING DATA:", requestData);
-
+  hospital: hospital.hospitalName,
+  hfrId: hospital.hfrId?.trim() || "",
+  hospitalUserId: currentUser.$id,
+  patientName: patientName.trim(),
+  bloodGroup: bloodGroup,
+  location: location.trim(),
+  contact: hospital.phone || "",
+  status: "pending",
+};
       await createRequest(requestData);
 
       alert("Request Created");
@@ -72,20 +61,8 @@ export default function CreateRequest({ navigation }) {
   };
 
   return (
-    <View
-      style={{
-        flex: 1,
-        padding: 20,
-        backgroundColor: "#f5f5f5",
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 22,
-          fontWeight: "bold",
-          color: colors.primary,
-        }}
-      >
+    <View style={{ flex: 1, padding: 20, backgroundColor: "#f5f5f5" }}>
+      <Text style={{ fontSize: 22, fontWeight: "bold", color: colors.primary }}>
         Create Request
       </Text>
 
@@ -100,13 +77,7 @@ export default function CreateRequest({ navigation }) {
         Select Blood Group
       </Text>
 
-      <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          marginTop: 10,
-        }}
-      >
+      <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10 }}>
         {bloodGroups.map((bg) => (
           <TouchableOpacity
             key={bg}
@@ -136,14 +107,6 @@ export default function CreateRequest({ navigation }) {
         placeholder="Location"
         value={location}
         onChangeText={setLocation}
-        style={input}
-      />
-
-      <TextInput
-        placeholder="Contact Number"
-        value={contact}
-        onChangeText={setContact}
-        keyboardType="phone-pad"
         style={input}
       />
 

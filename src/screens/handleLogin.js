@@ -64,7 +64,7 @@ const handleLogin = async () => {
       user: {
         hospitalName: hospital.hospitalName,
         email: hospital.email,
-        kpmeId: hospital.kpmeId,
+        hfrId: hospital.hfrId,
       },
     });
   } catch (error) {

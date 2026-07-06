@@ -1,7 +1,9 @@
-import { View, Text, FlatList } from "react-native";
+import { View, Text, FlatList, Image } from "react-native";
 import { useEffect, useState } from "react";
 import { Query } from "appwrite";
 import { colors } from "../../theme/color";
+import { hospitalLogos } from "../../data/hospitalLogos";
+
 import {
   account,
   databases,
@@ -17,20 +19,67 @@ export default function AcceptedRequests() {
   }, []);
 
   const load = async () => {
-    const currentUser = await account.get();
+    try {
+      const currentUser = await account.get();
 
-    const res = await databases.listDocuments(
-      DATABASE_ID,
-      REQUESTS_COLLECTION_ID,
-      [Query.equal("hospitalUserId", currentUser.$id)]
+      const res = await databases.listDocuments(
+        DATABASE_ID,
+        REQUESTS_COLLECTION_ID,
+        [Query.equal("hospitalUserId", currentUser.$id)]
+      );
+
+      setData(res.documents);
+    } catch (err) {
+      console.log("ACCEPTED REQUESTS ERROR:", err);
+      alert(err.message || "Failed to load requests");
+    }
+  };
+
+  const renderItem = ({ item }) => {
+    const logo =
+      hospitalLogos[item.hfrId?.trim()] ||
+      require("../../assets/images/hospital.jpg");
+
+    return (
+      <View style={card}>
+        <Image source={logo} resizeMode="contain" style={logoStyle} />
+
+        <Text style={patientName}>{item.patientName}</Text>
+
+        <Text style={text}>Blood: {item.bloodGroup}</Text>
+        <Text style={text}>Location: {item.location}</Text>
+
+        <Text
+          style={{
+            marginTop: 8,
+            color: item.status === "accepted" ? "green" : "orange",
+            fontWeight: "bold",
+          }}
+        >
+          Status: {item.status}
+        </Text>
+
+        {item.status === "accepted" && (
+          <View style={donorBox}>
+            <Text style={{ fontWeight: "bold", marginBottom: 5 }}>
+              Donor Details
+            </Text>
+            <Text>Name: {item.donorName || "Not available"}</Text>
+            <Text>Blood: {item.donorBlood || "Not available"}</Text>
+            <Text>Phone: {item.donorPhone || "Not available"}</Text>
+          </View>
+        )}
+      </View>
     );
-
-    setData(res.documents);
   };
 
   return (
     <FlatList
-      contentContainerStyle={{ padding: 15, backgroundColor: "#f5f5f5", flexGrow: 1 }}
+      contentContainerStyle={{
+        padding: 15,
+        backgroundColor: "#f5f5f5",
+        flexGrow: 1,
+      }}
       data={data}
       keyExtractor={(item) => item.$id}
       ListEmptyComponent={
@@ -38,33 +87,40 @@ export default function AcceptedRequests() {
           No hospital history found
         </Text>
       }
-      renderItem={({ item }) => (
-        <View style={{ backgroundColor: "#fff", padding: 15, borderRadius: 15, marginBottom: 15 }}>
-          <Text style={{ fontWeight: "bold", color: colors.primary, fontSize: 16 }}>
-            {item.patientName}
-          </Text>
-
-          <Text>Blood: {item.bloodGroup}</Text>
-          <Text>Location: {item.location}</Text>
-
-          <Text style={{
-            marginTop: 8,
-            color: item.status === "accepted" ? "green" : "orange",
-            fontWeight: "bold"
-          }}>
-            Status: {item.status}
-          </Text>
-
-          {item.status === "accepted" && (
-            <View style={{ marginTop: 10, padding: 10, backgroundColor: "#e8f5e9", borderRadius: 10 }}>
-              <Text style={{ fontWeight: "bold" }}>Donor Details</Text>
-              <Text>Name: {item.donorName}</Text>
-              <Text>Blood: {item.donorBlood}</Text>
-              <Text>Phone: {item.donorPhone}</Text>
-            </View>
-          )}
-        </View>
-      )}
+      renderItem={renderItem}
     />
   );
 }
+
+const card = {
+  backgroundColor: "#fff",
+  padding: 15,
+  borderRadius: 15,
+  marginBottom: 15,
+  elevation: 3,
+};
+
+const logoStyle = {
+  width: "100%",
+  height: 90,
+  borderRadius: 10,
+  backgroundColor: "#fff",
+  marginBottom: 10,
+};
+
+const patientName = {
+  fontWeight: "bold",
+  color: colors.primary,
+  fontSize: 16,
+};
+
+const text = {
+  marginTop: 4,
+};
+
+const donorBox = {
+  marginTop: 10,
+  padding: 10,
+  backgroundColor: "#e8f5e9",
+  borderRadius: 10,
+};

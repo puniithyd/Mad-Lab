@@ -29,7 +29,7 @@ export default function SignupScreen({ navigation, route }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [kpmeId, setKpmeId] = useState("");
+  const [hfrId, sethfrId] = useState("");
   const [bloodgroup, setBloodgroup] = useState("O+");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -45,8 +45,8 @@ export default function SignupScreen({ navigation, route }) {
       return;
     }
 
-    if (!isDonor && !kpmeId.trim()) {
-      alert("Please enter KPME ID");
+    if (!isDonor && !hfrId.trim()) {
+      alert("Please enter HFR ID");
       return;
     }
 
@@ -84,11 +84,11 @@ export default function SignupScreen({ navigation, route }) {
       const verified = await databases.listDocuments(
         DATABASE_ID,
         VERIFIED_HOSPITALS_COLLECTION_ID,
-        [Query.equal("kpmeId", kpmeId.trim().toUpperCase())]
+        [Query.equal("hfrId", hfrId.trim().toUpperCase())]
       );
 
       if (verified.documents.length === 0) {
-        alert("Invalid KPME ID. Hospital is not verified.");
+        alert("Invalid HFR ID. Hospital is not verified.");
         return;
       }
 
@@ -109,7 +109,7 @@ export default function SignupScreen({ navigation, route }) {
           userId: user.$id,
           hospitalName: verifiedHospital.hospitalName,
           email: email.trim().toLowerCase(),
-          kpmeId: kpmeId.trim().toUpperCase(),
+          hfrId: hfrId.trim().toUpperCase(),
         }
       );
 
@@ -178,10 +178,10 @@ export default function SignupScreen({ navigation, route }) {
         </>
       ) : (
         <TextInput
-          placeholder="KPME Certificate Number"
+          placeholder="HFR Certificate Number"
           style={styles.input}
-          value={kpmeId}
-          onChangeText={setKpmeId}
+          value={hfrId}
+          onChangeText={sethfrId}
           autoCapitalize="characters"
         />
       )}

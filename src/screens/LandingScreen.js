@@ -1,9 +1,5 @@
 import React from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity
-} from "react-native";
+import { View, Text, TouchableOpacity, Image } from "react-native";
 
 import { colors } from "../theme/color";
 
@@ -19,27 +15,19 @@ export default function LandingScreen({ navigation }) {
         padding: 20
       }}
     >
+      
+  <Image
+  source={require("../assets/images/logo.png")}
+  style={{
+    width: 220,
+    height: 220,
+    resizeMode: "contain",
+    alignSelf: "center",
+    marginBottom: 25,
+  }}
 
-      <Text
-        style={{
-          fontSize: 38,
-          fontWeight: "bold",
-          color: colors.primary
-        }}
-      >
-        BloodConnect
-      </Text>
-
-      <Text
-        style={{
-          marginTop: 15,
-          fontSize: 16,
-          color: "gray",
-          textAlign: "center"
-        }}
-      >
-        Donate blood and save lives ❤️
-      </Text>
+/>
+      
 
       <TouchableOpacity
         onPress={() => navigation.navigate("RoleSelect")}

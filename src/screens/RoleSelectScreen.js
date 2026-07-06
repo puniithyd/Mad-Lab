@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity, Image } from "react-native";
 import { colors } from "../theme/color";
 
 export default function RoleSelectScreen({ navigation }) {
@@ -9,19 +9,17 @@ export default function RoleSelectScreen({ navigation }) {
       padding: 20,
       justifyContent: "center"
     }}>
-      <View style={{ alignItems: "center", marginBottom: 30 }}>
-        <Text style={{
-          fontSize: 26,
-          fontWeight: "bold",
-          color: colors.primary
-        }}>
-          BloodConnect
-        </Text>
-
-        <Text style={{ color: "gray", marginTop: 5 }}>
-          Save lives by donating blood
-        </Text>
-      </View>
+      <Image
+  source={require("../assets/images/logo.png")}
+  style={{
+    width: 180,
+    height: 180,
+    resizeMode: "contain",
+    alignSelf: "center",
+    marginBottom: 20,
+  }}
+/>
+      
 
       <Text style={{
         fontSize: 20,
